@@ -11,7 +11,7 @@ Compagnon privé pour reprendre le TP Packet Tracer de Nel. Interface française
 - Le labo ne lance aucune commande IOS et ne contrôle pas Packet Tracer.
 - Les ports inconnus sont laissés vides. Les commandes utilisant un port ne sont copiables qu’après saisie d’un port valide.
 - Les cases, notes, observations et ports sont conservés dans `localStorage`, clé `neltech-cisco-lab-v1`.
-- L’export/import JSON permet de transférer la progression. Pas de synchronisation entre appareils.
+- L’export/import JSON permet de transférer la progression. Sur l’autre appareil, ouvre **Ma progression**, puis importe le fichier `neltech-cisco-progression.json`. L’import remplace la progression locale : exporte-la d’abord si tu veux la conserver. Pas de synchronisation entre appareils.
 - Le diagnostic met à jour les cases correspondantes seulement après validation manuelle.
 - L’analyse des sorties est une aide heuristique locale ; elle ne déduit pas une cause certaine d’un simple échec de ping.
 

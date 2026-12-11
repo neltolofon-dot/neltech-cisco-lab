@@ -10,7 +10,38 @@ const KEY='neltech-cisco-lab-v1';
 const initial:State={checks:Object.fromEntries(checklist.map(c=>[c.id,c.done])),ports:{},notes:'',answers:{},step:0,updated:''};
 const nav:{id:View;label:string;icon:typeof Network}[]=[{id:'topology',label:'Topologie',icon:Network},{id:'address',label:'VLAN & adressage',icon:Layers3},{id:'diagnostic',label:'Diagnostic DHCP',icon:Stethoscope},{id:'checklist',label:'Ma progression',icon:ListChecks},{id:'commands',label:'Commandes utiles',icon:Terminal}];
 const isPort=(v:string)=>/^(FastEthernet|GigabitEthernet|Fa|Gi|F|G)\d+(\/\d+){1,2}$/i.test(v);
-function safeState(x:unknown):State|null{if(!x||typeof x!=='object')return null;const a=x as Partial<State>;if(!a.checks||typeof a.checks!=='object'||!a.ports||typeof a.ports!=='object'||typeof a.notes!=='string')return null;return {checks:Object.fromEntries(checklist.map(c=>[c.id,typeof a.checks?.[c.id]==='boolean'?a.checks[c.id]:c.done])),ports:Object.fromEntries(Object.keys(portLabels).map(k=>[k,typeof a.ports?.[k]==='string'&&isPort(a.ports[k])?a.ports[k]:''])),notes:a.notes.slice(0,20000),answers:Object.fromEntries(Object.entries(a.answers||{}).filter(([k,v])=>/^\d+$/.test(k)&&['ok','fail','unknown'].includes(String(v)))),step:Math.max(0,Math.min(steps.length-1,Number(a.step)||0)),updated:typeof a.updated==='string'?a.updated:''};}
+function isRecord(value: unknown): value is Record<string, unknown> {
+ return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function safeState(value: unknown): State | null {
+ if (!isRecord(value) || (value.version !== undefined && value.version !== 1)) return null;
+ const { checks, ports, notes, answers, step, updated } = value;
+ if (!isRecord(checks) || !isRecord(ports) || typeof notes !== 'string') return null;
+ const validAnswers: State['answers'] = {};
+ if (isRecord(answers)) {
+  for (let i = 0; i < steps.length; i++) {
+   const answer = answers[String(i)];
+   if (answer === 'ok' || answer === 'fail' || answer === 'unknown') validAnswers[String(i)] = answer;
+  }
+ }
+ return {
+  checks: Object.fromEntries(checklist.map(c => {
+   const checked = checks[c.id];
+   return [c.id, typeof checked === 'boolean' ? checked : c.done];
+  })),
+  ports: Object.fromEntries(Object.keys(portLabels).map(key => {
+   const port = ports[key];
+   return [key, typeof port === 'string' && isPort(port) ? port : ''];
+  })),
+  notes: notes.slice(0, 20000),
+  answers: validAnswers,
+  step: typeof step === 'number' && Number.isInteger(step)
+   ? Math.max(0, Math.min(steps.length - 1, step))
+   : 0,
+  updated: typeof updated === 'string' ? updated : '',
+ };
+}
 function codeWithPorts(code:string,ports:Record<string,string>){return code.replace(/\{(\w+)\}/g,(_,k)=>ports[k]||`<${portLabels[k]||k}>`)}
 
 function DeviceSymbol({type}:{type:string}){if(type==='server')return <Server size={21}/>;if(type==='router')return <Router size={22}/>;if(type==='pc')return <Monitor size={20}/>;return <Network size={21}/>}
